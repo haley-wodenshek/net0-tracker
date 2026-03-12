@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Net0 Tracker</title>
+  <style>
+    body { font-family: sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; background: #f9f9f9; color: #222; }
+    h1 { font-size: 1.6rem; margin-bottom: 4px; }
+    p.subtitle { color: #666; margin-top: 0; }
+    .cards { display: flex; gap: 16px; margin: 24px 0; }
+    .card { background: white; border-radius: 8px; padding: 20px 24px; flex: 1; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .card .label { font-size: 0.8rem; color: #888; text-transform: uppercase; letter-spacing: 0.05em; }
+    .card .value { font-size: 2rem; font-weight: 600; margin-top: 4px; }
+    .card .unit { font-size: 0.85rem; color: #666; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    th { text-align: left; padding: 12px 16px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #888; border-bottom: 1px solid #eee; }
+    td { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 0.95rem; }
+    tr:last-child td { border-bottom: none; }
+    .bar-wrap { background: #f0f0f0; border-radius: 4px; height: 8px; width: 100%; }
+    .bar { background: #22c55e; border-radius: 4px; height: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Net0 Tracker</h1>
+  <p class="subtitle">Emissions automatically logged from production orders</p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">Total CO2e</div>
+      <div class="value" id="total-co2e">—</div>
+      <div class="unit">kg CO2e</div>
+    </div>
+    <div class="card">
+      <div class="label">Total Energy</div>
+      <div class="value" id="total-energy">—</div>
+      <div class="unit">kWh</div>
+    </div>
+    <div class="card">
+      <div class="label">Orders Tracked</div>
+      <div class="value" id="total-orders">—</div>
+      <div class="unit">production orders</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Production Order</th>
+        <th>Energy (kWh)</th>
+        <th>CO2e (kg)</th>
+        <th>Share</th>
+      </tr>
+    </thead>
+    <tbody id="orders-table"></tbody>
+  </table>
+
+  <script>
+    async function loadSummary() {
+      const res = await fetch('/emissions/summary');
+      const data = await res.json();
+
+      document.getElementById('total-co2e').textContent = data.summary.total_co2e_kg;
+      document.getElementById('total-energy').textContent = data.summary.total_energy_kwh;
+      document.getElementById('total-orders').textContent = data.summary.total_orders;
+
+      const maxCo2e = data.by_order[0].co2e_kg;
+      const tbody = document.getElementById('orders-table');
+
+      tbody.innerHTML = data.by_order.map(order => {
+        const pct = Math.round((order.co2e_kg / maxCo2e) * 100);
+        return `
+          <tr>
+            <td>${order.production_order_id}</td>
+            <td>${order.energy_kwh}</td>
+            <td>${order.co2e_kg}</td>
+            <td>
+              <div class="bar-wrap"><div class="bar" style="width:${pct}%"></div></div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    loadSummary();
+  </script>
+</body>
+</html>
